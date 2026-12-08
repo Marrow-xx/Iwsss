@@ -20,8 +20,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 | 2 | Navigation and homepage | Done |
 | 3 | About, Gallery, Collections, Media, Seasonal effects | Done |
 | 4 | Catalogue and product pages | Done |
-| 5 | Cart, wishlist, checkout (cart and wishlist already work) | Next |
-| 6 | Authentication and accounts | |
+| 5 | Cart, wishlist, checkout | Done |
+| 6 | Authentication and accounts | Next |
 | 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | |
 | 8 | PostgreSQL + Prisma, Paystack payments | |
 | 9 | Responsive, accessibility, performance and journey testing | |
@@ -65,3 +65,23 @@ Prices and stock in `src/lib/catalog/seed-data.ts` are placeholders. The four bo
 - `src/lib/content/collections.ts`: curated sets and their exploded-view layout
 - `src/lib/content/media.ts`: films in the media ribbon (`public/media/` holds sample films made from product photos)
 - `src/lib/content/seasons.ts`: seasons, their dates, colours, banners and products. The page shows whichever season today falls in.
+
+## Payments (Paystack, Ghana)
+
+Checkout works end to end without keys: orders are saved as **awaiting payment** and nothing is charged. To switch on Mobile Money and card payments:
+
+1. Create a Paystack account for Ghana and copy the keys from Settings → API Keys & Webhooks.
+2. Put them in `.env`:
+   ```
+   PAYSTACK_SECRET_KEY=sk_test_...        # sk_live_... when you go live
+   NEXT_PUBLIC_SITE_URL=https://your-domain.com
+   ```
+3. In the Paystack dashboard set the webhook URL to `https://your-domain.com/api/payments/paystack/webhook`.
+
+How it's kept safe:
+- Prices are recalculated on the server from the catalogue; the browser's prices are ignored.
+- An order is marked **paid** only after the server asks Paystack directly and the amount and currency match.
+- Webhooks are rejected unless the `x-paystack-signature` HMAC matches.
+- Order pages need a secret link token, so order numbers can't be guessed.
+
+Orders are stored in `.data/orders.json` for now; phase 8 moves them to PostgreSQL. Delivery fees live in `src/lib/delivery.ts` (sample values).

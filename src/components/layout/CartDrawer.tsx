@@ -92,6 +92,7 @@ export function CartDrawer() {
                   </div>
                   <p className="mt-1 text-sm text-stone">Delivery is calculated at checkout.</p>
                   <ButtonLink href="/checkout" onClick={close} className="mt-5 w-full" arrow>Checkout</ButtonLink>
+                  <ButtonLink href="/bag" onClick={close} variant="ghost" className="mt-1 w-full">View bag</ButtonLink>
                 </div>
               </>
             )}

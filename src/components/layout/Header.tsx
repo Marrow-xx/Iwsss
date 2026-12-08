@@ -8,7 +8,7 @@ import { mainNav, site } from "@/lib/site";
 import { selectCount, useCart } from "@/lib/cart/store";
 import { useUI } from "@/lib/ui/store";
 import { RollText } from "@/components/motion/RollText";
-import { BagIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
+import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
 import { MobileMenu } from "./MobileMenu";
 
 export function Header() {
@@ -75,6 +75,9 @@ export function Header() {
             <button type="button" onClick={() => setSearch(true)} className="grid h-10 w-10 place-items-center hover:text-terracotta" aria-label="Search the shop">
               <SearchIcon />
             </button>
+            <Link href="/wishlist" className="hidden h-10 w-10 place-items-center hover:text-terracotta sm:grid" aria-label="Wishlist">
+              <HeartIcon />
+            </Link>
             <Link href="/account" className="hidden h-10 w-10 place-items-center hover:text-terracotta sm:grid" aria-label="Your account">
               <UserIcon />
             </Link>
