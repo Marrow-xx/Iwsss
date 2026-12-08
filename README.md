@@ -19,8 +19,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 | 1 | Design system, typography, colours, architecture | Done |
 | 2 | Navigation and homepage | Done |
 | 3 | About, Gallery, Collections, Media, Seasonal effects | Done |
-| 4 | Catalogue and product pages (basic versions exist) | Next |
-| 5 | Cart, wishlist, checkout (cart and wishlist already work) | |
+| 4 | Catalogue and product pages | Done |
+| 5 | Cart, wishlist, checkout (cart and wishlist already work) | Next |
 | 6 | Authentication and accounts | |
 | 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | |
 | 8 | PostgreSQL + Prisma, Paystack payments | |

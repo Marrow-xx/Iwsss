@@ -13,6 +13,11 @@ export interface ProductQuery {
   search?: string;
   sort?: SortKey;
   limit?: number;
+  brands?: string[];
+  inStock?: boolean;
+  /** pesewas */
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 export function getCategories() {
@@ -34,6 +39,10 @@ export function getProducts(q: ProductQuery = {}): Product[] {
         .some((s) => s!.toLowerCase().includes(term)),
     );
   }
+  if (q.brands?.length) list = list.filter((p) => p.brand && q.brands!.includes(p.brand));
+  if (q.inStock) list = list.filter((p) => totalStock(p) > 0);
+  if (q.minPrice != null) list = list.filter((p) => p.price >= q.minPrice!);
+  if (q.maxPrice != null) list = list.filter((p) => p.price <= q.maxPrice!);
   switch (q.sort) {
     case "newest": list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); break;
     case "price-asc": list.sort((a, b) => a.price - b.price); break;
@@ -41,6 +50,21 @@ export function getProducts(q: ProductQuery = {}): Product[] {
     default: list.sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
   }
   return q.limit ? list.slice(0, q.limit) : list;
+}
+
+/** Brands available in a category, with counts, for the filter panel. */
+export function getBrands(category?: CategorySlug) {
+  const counts = new Map<string, number>();
+  for (const p of products) {
+    if ((category && p.category !== category) || !p.brand || p.placeholder) continue;
+    counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
+}
+
+export function getPriceBounds(category?: CategorySlug) {
+  const prices = products.filter((p) => !category || p.category === category).map((p) => p.price);
+  return { min: Math.min(...prices), max: Math.max(...prices) };
 }
 
 export function getProduct(slug: string) {
