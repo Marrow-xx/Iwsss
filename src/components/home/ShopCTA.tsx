@@ -30,7 +30,7 @@ export function ShopCTA({ images }: { images: { src: string; alt: string }[] }) 
         <Floating key={img.src} img={img} className={spots[i]} depth={depths[i]} mx={mx} my={my} />
       ))}
       <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
-        <p className="eyebrow mb-6 text-olive">Free delivery in Accra over GH₵800</p>
+        <p className="eyebrow mb-6 text-olive">Delivered across Ghana</p>
         <h2 className="text-display font-serif">
           Step <span className="italic text-burgundy">inside.</span>
         </h2>

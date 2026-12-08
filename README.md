@@ -1,4 +1,4 @@
-# Maison Accra
+# Innovative Works
 
 Immersive lifestyle store for Ghana: bags, books, stationery, body care and home care. Prices in GH₵, Mobile Money and card payments (Paystack, phase 8).
 

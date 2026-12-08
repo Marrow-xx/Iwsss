@@ -46,7 +46,7 @@ export function Header() {
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-6 px-5 md:h-20 md:px-10">
           <Link href="/" className="font-serif text-2xl tracking-tight md:text-[1.7rem]" aria-label={`${site.name}, home`}>
             {site.shortName}
-            <span className="italic text-terracotta"> Accra</span>
+            <span className="italic text-terracotta"> Works</span>
           </Link>
 
           <nav aria-label="Main" className="hidden xl:block">

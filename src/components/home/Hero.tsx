@@ -148,7 +148,7 @@ export function Hero({ layers }: { layers: HeroLayer[] }) {
       <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-6 md:px-10 md:pb-10">
         <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-5 md:flex-row md:items-end">
           <p data-hero-fade className="max-w-xs text-sm leading-relaxed text-charcoal">
-            A curated house in Accra for the bags you carry, the pages you fill and the rituals you keep.
+            A curated house for the bags you carry, the pages you fill and the rituals you keep.
           </p>
           <div data-hero-fade className="flex flex-wrap gap-3">
             <Magnetic>
@@ -169,9 +169,9 @@ export function Hero({ layers }: { layers: HeroLayer[] }) {
           </defs>
           <circle cx="50" cy="50" r="49" fill="currentColor" opacity="0.92" />
           <text fill="#f7f2e9" fontSize="9.5" letterSpacing="3.2" fontFamily="var(--font-manrope)">
-            <textPath href="#stamp-circle">CURATED IN ACCRA · SINCE 2026 ·</textPath>
+            <textPath href="#stamp-circle">INNOVATIVE WORKS · CURATED ·</textPath>
           </text>
-          <text x="50" y="57" textAnchor="middle" fill="#f7f2e9" fontSize="22" fontStyle="italic" fontFamily="var(--font-cormorant)">M</text>
+          <text x="50" y="57" textAnchor="middle" fill="#f7f2e9" fontSize="22" fontStyle="italic" fontFamily="var(--font-cormorant)">IW</text>
         </svg>
       </div>
 
@@ -185,7 +185,7 @@ export function Hero({ layers }: { layers: HeroLayer[] }) {
           transition={{ duration: 0.25 }}
         >
           <div className="ml-8 mt-6 whitespace-nowrap bg-espresso px-4 py-3 text-ivory shadow-lift">
-            <p className="eyebrow text-sand">{hovered?.brand ?? "Maison"}</p>
+            <p className="eyebrow text-sand">{hovered?.brand ?? "Innovative Works"}</p>
             <p className="mt-1 font-serif text-xl">{hovered?.name}</p>
             <p className="text-sm text-ivory/70">{hovered ? formatGHS(hovered.price) : ""}</p>
           </div>

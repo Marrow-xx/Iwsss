@@ -12,14 +12,14 @@ export function IntroLoader() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || sessionStorage.getItem("maison-intro")) return;
-    sessionStorage.setItem("maison-intro", "1");
+    if (reduced || sessionStorage.getItem("iw-intro")) return;
+    sessionStorage.setItem("iw-intro", "1");
     setShow(true);
     document.documentElement.dataset.intro = "playing";
     const t = setTimeout(() => {
       setShow(false);
       delete document.documentElement.dataset.intro;
-      window.dispatchEvent(new Event("maison:intro-done"));
+      window.dispatchEvent(new Event("iw:intro-done"));
     }, 1500);
     return () => clearTimeout(t);
   }, []);

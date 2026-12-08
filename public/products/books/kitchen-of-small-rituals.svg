@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200">
 <rect width="800" height="1200" fill="#636847"/>
 <rect x="40" y="40" width="720" height="1120" fill="none" stroke="#f7f2e9" stroke-opacity=".35" stroke-width="2"/>
-<text x="400" y="200" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="10" fill="#f7f2e9" opacity=".7">MAISON ACCRA EDITIONS</text>
+<text x="400" y="200" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="10" fill="#f7f2e9" opacity=".7">INNOVATIVE WORKS EDITIONS</text>
 <text x="400" y="560" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="96" fill="#f7f2e9">Kitchen of</text>
 <text x="400" y="670" text-anchor="middle" font-family="Georgia,serif" font-size="96" fill="#f7f2e9">Small Rituals</text>
 <line x1="340" y1="740" x2="460" y2="740" stroke="#f7f2e9" stroke-opacity=".5" stroke-width="2"/>

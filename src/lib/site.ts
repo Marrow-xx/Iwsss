@@ -1,9 +1,9 @@
 /** Brand settings. Change the store name here and it updates everywhere. */
 export const site = {
-  name: "Maison Accra",
-  shortName: "Maison",
+  name: "Innovative Works",
+  shortName: "Innovative",
   tagline: "A curated house of carried, written and cared-for things.",
-  location: "Accra, Ghana",
+  location: "Ghana",
   email: "hello@example.com",
   currency: "GHS" as const,
 };

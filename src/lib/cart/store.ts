@@ -62,7 +62,7 @@ export const useCart = create<CartState>()(
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
     }),
-    { name: "maison-cart", partialize: (s) => ({ lines: s.lines }) },
+    { name: "iw-cart", partialize: (s) => ({ lines: s.lines }) },
   ),
 );
 
