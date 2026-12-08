@@ -22,8 +22,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 | 4 | Catalogue and product pages | Done |
 | 5 | Cart, wishlist, checkout | Done |
 | 6 | Authentication and accounts | Done |
-| 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | Next |
-| 8 | PostgreSQL + Prisma, Paystack payments | |
+| 7 | Admin dashboard (products, images, stock, orders) | Done |
+| 8 | PostgreSQL + Prisma, Paystack payments | Next |
 | 9 | Responsive, accessibility, performance and journey testing | |
 
 ## Where things live
@@ -98,3 +98,14 @@ Orders are stored in `.data/orders.json` for now; phase 8 moves them to PostgreS
 - Set `AUTH_SECRET` in production (`openssl rand -base64 32`). The site refuses to sign anyone in without it.
 
 Users are stored in `.data/users.json` until phase 8 moves them to PostgreSQL.
+
+## Admin dashboard (phase 7)
+
+Sign in with an email listed in `ADMIN_EMAILS`, then open `/admin` (there's also a button on the account page).
+
+- **Overview:** orders to pack, orders awaiting payment, sales in the last 30 days, products running low.
+- **Products:** add, edit, hide or delete products; prices, "was" prices, stock, options (colour, scent, size) with their own stock, price and photo; featured flag. Photo uploads are resized, saved as WebP and (optionally) brightened so the background matches the shop's white.
+- **Orders:** filter by status, search, see items, address, contact (call, WhatsApp, email) and payments, and move an order through Paid → Packing → On its way → Delivered. Marking an unpaid order as paid needs a tick confirming the money arrived outside the site; it's recorded as a manual payment.
+- Stock is taken off once, when an order becomes paid (by Paystack or by hand). Cancelling doesn't put stock back yet; adjust it on the product.
+
+Until phase 8, products are saved in `.data/products.json` and photos in `.data/uploads/`. On a host with a temporary disk (Vercel and similar) these would be lost, so the store must not go live before phase 8 moves them to PostgreSQL and cloud image storage.

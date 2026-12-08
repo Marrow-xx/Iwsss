@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { formatGHS } from "@/lib/money";
 import { currentUser } from "@/lib/auth/session";
 import { listOrders } from "@/lib/orders/repository";
-import type { OrderStatus } from "@/lib/orders/types";
+import { statusLabel } from "@/lib/orders/labels";
 import { deleteAddress, setDefaultAddress } from "./actions";
 import { SplitText } from "@/components/motion/SplitText";
 import { AuthPanel } from "@/components/account/AuthForms";
@@ -24,15 +24,6 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number]["id"];
 
-const statusLabel: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "Awaiting payment",
-  PAID: "Paid",
-  PROCESSING: "Packing",
-  SHIPPED: "On its way",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-  REFUNDED: "Refunded",
-};
 
 const dateFmt = new Intl.DateTimeFormat("en-GH", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" });
 
@@ -78,7 +69,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </div>
         {sp.reset && <p className="mt-6 border-l-2 border-olive bg-cream px-4 py-3 text-sm">Your password has been changed and you're signed in.</p>}
         {user.role === "ADMIN" && (
-          <p className="mt-6 border-l-2 border-terracotta bg-cream px-4 py-3 text-sm">You're signed in as the store owner. The admin dashboard for products and orders comes in the next phase.</p>
+          <p className="mt-6 flex flex-wrap items-center justify-between gap-3 border-l-2 border-terracotta bg-cream px-4 py-3 text-sm">
+            You're signed in as the store owner.
+            <Link href="/admin" className="eyebrow bg-espresso px-4 py-2 text-ivory hover:bg-burgundy">Open the admin</Link>
+          </p>
         )}
 
         <nav aria-label="Account sections" className="sticky top-16 z-10 -mx-5 mt-12 overflow-x-auto border-b border-espresso/15 bg-ivory/95 px-5 backdrop-blur md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">

@@ -53,6 +53,8 @@ export interface Product {
   /** ISO date; drives "New arrivals" and "Newest" sorting */
   createdAt: string;
   featured?: boolean;
+  /** Hidden products stay in the admin but are not shown or sold */
+  hidden?: boolean;
   /** Seed-only marker for items that still need real photos/data */
   placeholder?: boolean;
 }

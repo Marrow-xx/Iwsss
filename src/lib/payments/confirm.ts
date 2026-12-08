@@ -1,6 +1,7 @@
 import "server-only";
 import { findOrderByReference, updateOrder } from "@/lib/orders/repository";
 import { verifyPayment } from "./paystack";
+import { takeStockOnce } from "@/lib/orders/fulfil";
 
 /**
  * Confirms a payment with Paystack itself (never trusting the browser)
@@ -22,5 +23,6 @@ export async function confirmPayment(reference: string) {
     status: paid && o.status === "PENDING_PAYMENT" ? "PAID" : o.status,
     payments: o.payments.map((p) => (p.reference === reference ? { ...p, status, channel: v.channel, verifiedAt: new Date().toISOString() } : p)),
   }));
+  if (paid && updated) await takeStockOnce(updated);
   return { ok: paid, order: updated ?? order, reason: paid ? undefined : `payment-${v.status}` };
 }

@@ -1,9 +1,11 @@
 /**
  * Catalogue access layer. UI code only talks to these functions.
- * Today they read the seed data; in phase 8 they switch to Prisma
- * queries with the same signatures, so no component changes.
+ * They read the editable catalogue (seed data until the admin saves);
+ * in phase 8 they switch to Prisma.
  */
-import { categories, products } from "./seed-data";
+import "server-only";
+import { categories } from "./seed-data";
+import { allProducts } from "./store";
 import type { CategorySlug, Product } from "./types";
 
 export type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
@@ -20,6 +22,9 @@ export interface ProductQuery {
   maxPrice?: number;
 }
 
+/** Products customers can see (hidden ones left out). */
+const visible = () => allProducts().filter((p) => !p.hidden);
+
 export function getCategories() {
   return categories;
 }
@@ -29,7 +34,7 @@ export function getCategory(slug: string) {
 }
 
 export function getProducts(q: ProductQuery = {}): Product[] {
-  let list = products.slice();
+  let list = visible();
   if (q.category) list = list.filter((p) => p.category === q.category);
   if (q.search) {
     const term = q.search.trim().toLowerCase();
@@ -55,7 +60,7 @@ export function getProducts(q: ProductQuery = {}): Product[] {
 /** Brands available in a category, with counts, for the filter panel. */
 export function getBrands(category?: CategorySlug) {
   const counts = new Map<string, number>();
-  for (const p of products) {
+  for (const p of visible()) {
     if ((category && p.category !== category) || !p.brand || p.placeholder) continue;
     counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
   }
@@ -63,12 +68,12 @@ export function getBrands(category?: CategorySlug) {
 }
 
 export function getPriceBounds(category?: CategorySlug) {
-  const prices = products.filter((p) => !category || p.category === category).map((p) => p.price);
-  return { min: Math.min(...prices), max: Math.max(...prices) };
+  const prices = visible().filter((p) => !category || p.category === category).map((p) => p.price);
+  return prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : { min: 0, max: 0 };
 }
 
 export function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug);
+  return visible().find((p) => p.slug === slug);
 }
 
 export function getNewArrivals(limit = 8) {
@@ -76,7 +81,7 @@ export function getNewArrivals(limit = 8) {
 }
 
 export function getFeatured(category?: CategorySlug) {
-  return products.filter((p) => p.featured && (!category || p.category === category));
+  return visible().filter((p) => p.featured && (!category || p.category === category));
 }
 
 export function totalStock(p: Product) {

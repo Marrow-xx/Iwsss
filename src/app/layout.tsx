@@ -10,6 +10,7 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { CursorFollower } from "@/components/motion/CursorFollower";
 import { IntroLoader } from "@/components/motion/IntroLoader";
 import { ZoomOverlay } from "@/components/motion/ZoomOverlay";
+import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
 import { WishlistSync } from "@/components/account/WishlistSync";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], variable: "--font-cormorant", display: "swap" });
@@ -30,10 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SmoothScroll />
         <Header />
         <main id="main">{children}</main>
-        <Footer />
+        <HideOnAdmin><Footer /></HideOnAdmin>
         <CartDrawer />
         <SearchOverlay />
-        <CursorFollower />
+        <HideOnAdmin><CursorFollower /></HideOnAdmin>
         <ZoomOverlay />
         <WishlistSync />
       </body>

@@ -27,7 +27,8 @@ export interface ShippingAddress {
 }
 
 export interface Payment {
-  provider: "paystack";
+  /** "manual" = recorded by the store owner (cash, MoMo sent directly, etc.) */
+  provider: "paystack" | "manual";
   reference: string;
   method: PaymentMethod;
   status: PaymentStatus;
@@ -53,6 +54,10 @@ export interface Order {
   delivery: { method: DeliveryMethodId; label: string; eta: string };
   shippingAddress: ShippingAddress;
   payments: Payment[];
+  /** Status changes made in the admin, newest last */
+  history?: { at: string; status: OrderStatus; note?: string; by?: string }[];
+  /** Set once stock has been taken off for this order */
+  stockTaken?: boolean;
   createdAt: string;
   updatedAt: string;
 }
