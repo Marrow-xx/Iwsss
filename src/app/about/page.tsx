@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { getProduct } from "@/lib/catalog";
+import { getProducts } from "@/lib/catalog";
+import { products as seedProducts } from "@/lib/catalog/seed-data";
+import type { ProductImage as Img } from "@/lib/catalog/types";
 import { aboutIntro, flipStories, principles, storyBlocks } from "@/lib/content/about";
 import { SplitText } from "@/components/motion/SplitText";
 import { Reveal } from "@/components/motion/Reveal";
@@ -11,9 +13,12 @@ import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = { title: "About", description: aboutIntro.lead };
 
-const img = (slug: string) => getProduct(slug)!.images[0];
+export const revalidate = 3600;
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const live = await getProducts();
+  // The story photos fall back to the original catalogue photos if a product is hidden or removed.
+  const img = (slug: string): Img => (live.find((p) => p.slug === slug) ?? seedProducts.find((p) => p.slug === slug)!).images[0];
   return (
     <ToneShift>
       {/* Intro */}

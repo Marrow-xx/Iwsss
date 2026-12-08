@@ -1,16 +1,27 @@
 # Innovative Works
 
-Immersive lifestyle store for Ghana: bags, books, stationery, body care and home care. Prices in GH₵, Mobile Money and card payments (Paystack, phase 8).
+Immersive lifestyle store for Ghana: bags, books, stationery, body care and home care. Prices in GH₵, Mobile Money and card payments (Paystack).
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build && npm start   # production build
+cp .env.example .env          # point DATABASE_URL and DIRECT_URL at a PostgreSQL database
+npx prisma migrate deploy     # create the tables
+npm run db:seed               # load the starting catalogue (only if the products table is empty)
+npm run dev                   # http://localhost:3000
 ```
 
-Node 20+ required. No database or keys are needed yet: the catalogue runs from seed data until phase 8.
+Node 20+ and PostgreSQL required. `npm run build` also runs the migrations and the seed, so a fresh Supabase database sets itself up on the first Vercel deploy.
+
+## Going live on Vercel + Supabase
+
+1. **Supabase:** create a project (region: London or Frankfurt, closest to Ghana).
+2. **Vercel:** import the GitHub repository, then add these under Settings → Environment Variables (see `.env.example` for where each value comes from):
+   `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `ADMIN_EMAILS`, `NEXT_PUBLIC_SITE_URL`, and when ready `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `MAIL_FROM`.
+3. Redeploy. The build creates the tables, the public `product-photos` bucket and the starting catalogue.
+4. Register on the site with the email you put in `ADMIN_EMAILS`; the account page then shows **Open the admin**.
+5. Paystack: set the webhook URL to `https://<your-site>/api/payments/paystack/webhook`.
 
 ## Build phases
 
@@ -23,8 +34,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 | 5 | Cart, wishlist, checkout | Done |
 | 6 | Authentication and accounts | Done |
 | 7 | Admin dashboard (products, images, stock, orders) | Done |
-| 8 | PostgreSQL + Prisma, Paystack payments | Next |
-| 9 | Responsive, accessibility, performance and journey testing | |
+| 8 | PostgreSQL (Supabase) + Prisma, photo storage, Paystack | Done |
+| 9 | Responsive, accessibility, performance and journey testing | Next |
 
 ## Where things live
 
@@ -58,7 +69,7 @@ public/products/       optimised product photos (WebP)
 
 Prices and stock in `src/lib/catalog/seed-data.ts` are placeholders. The four books are sample titles with generated covers until real book photos arrive. From phase 7 all of this is edited in the admin dashboard.
 
-## Editable content (until the admin arrives in phase 7)
+## Editable content (in code)
 
 - `src/lib/content/about.ts`: About page words and flip cards
 - `src/lib/content/gallery.ts`: which products appear in the gallery
@@ -84,7 +95,7 @@ How it's kept safe:
 - Webhooks are rejected unless the `x-paystack-signature` HMAC matches.
 - Order pages need a secret link token, so order numbers can't be guessed.
 
-Orders are stored in `.data/orders.json` for now; phase 8 moves them to PostgreSQL. Delivery fees live in `src/lib/delivery.ts` (sample values).
+Orders, payments, customers and products are stored in PostgreSQL (`prisma/schema.prisma`). Delivery fees live in `src/lib/delivery.ts` (sample values).
 
 ## Customer accounts (phase 6)
 
@@ -97,7 +108,7 @@ Orders are stored in `.data/orders.json` for now; phase 8 moves them to PostgreS
 - **Password reset email:** set `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified with Resend). Without them no email is sent: the reset link is only written to the server log.
 - Set `AUTH_SECRET` in production (`openssl rand -base64 32`). The site refuses to sign anyone in without it.
 
-Users are stored in `.data/users.json` until phase 8 moves them to PostgreSQL.
+Rate limits are stored in the database so they hold across all of Vercel's servers.
 
 ## Admin dashboard (phase 7)
 
@@ -108,4 +119,4 @@ Sign in with an email listed in `ADMIN_EMAILS`, then open `/admin` (there's also
 - **Orders:** filter by status, search, see items, address, contact (call, WhatsApp, email) and payments, and move an order through Paid → Packing → On its way → Delivered. Marking an unpaid order as paid needs a tick confirming the money arrived outside the site; it's recorded as a manual payment.
 - Stock is taken off once, when an order becomes paid (by Paystack or by hand). Cancelling doesn't put stock back yet; adjust it on the product.
 
-Until phase 8, products are saved in `.data/products.json` and photos in `.data/uploads/`. On a host with a temporary disk (Vercel and similar) these would be lost, so the store must not go live before phase 8 moves them to PostgreSQL and cloud image storage.
+Products are saved in PostgreSQL and uploaded photos in Supabase Storage. Without Supabase Storage settings (local development only) photos are saved in `.data/uploads/`.

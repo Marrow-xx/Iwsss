@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   let priced;
   try {
-    priced = priceCart(input.lines, input.address.region, input.delivery);
+    priced = await priceCart(input.lines, input.address.region, input.delivery);
   } catch (e) {
     if (e instanceof PricingError) return NextResponse.json({ error: e.message }, { status: 409 });
     throw e;

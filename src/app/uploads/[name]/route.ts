@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 
-/** Serves product photos uploaded in the admin (stored in .data/uploads until phase 8). */
+/** Serves product photos uploaded in the admin (local development only; the live site uses Supabase Storage). */
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   if (!/^[a-z0-9-]+\.webp$/.test(name)) return new Response("Not found", { status: 404 });

@@ -7,7 +7,8 @@ import { regions } from "@/lib/delivery";
 import { burnTime, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { rateLimit } from "@/lib/auth/rateLimit";
 import { currentUser, endSession, startSession } from "@/lib/auth/session";
-import { createUser, findUserByEmail, updateUser, type SavedAddress } from "@/lib/auth/users";
+import * as users from "@/lib/auth/users";
+import { createUser, findUserByEmail, setPassword, setResetToken, updateProfile } from "@/lib/auth/users";
 import { sendPasswordResetEmail } from "@/lib/auth/mail";
 
 export interface FormState {
@@ -94,7 +95,7 @@ export async function requestReset(_: FormState, fd: FormData): Promise<FormStat
   const user = await findUserByEmail(parsed.data);
   if (user) {
     const token = crypto.randomBytes(32).toString("base64url");
-    await updateUser(user.id, (u) => ({ ...u, reset: { tokenHash: sha(token), expiresAt: new Date(Date.now() + RESET_TTL).toISOString() } }));
+    await setResetToken(user.id, sha(token), new Date(Date.now() + RESET_TTL));
     const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
     await sendPasswordResetEmail(user.email, `${origin}/account/reset?email=${encodeURIComponent(user.email)}&token=${token}`);
   }
@@ -112,8 +113,7 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   if (!user || !valid) return { message: "This reset link has expired or was already used. Ask for a new one." };
 
   const passwordHash = await hashPassword(parsed.data.password);
-  const updated = await updateUser(user.id, (u) => ({ ...u, passwordHash, reset: undefined, sessionVersion: u.sessionVersion + 1 }));
-  if (updated) await startSession(updated);
+  await startSession(await setPassword(user.id, passwordHash));
   redirect("/account?reset=1");
 }
 
@@ -129,7 +129,7 @@ export async function updateDetails(_: FormState, fd: FormData): Promise<FormSta
   const user = await signedIn();
   const parsed = z.object({ name: z.string().trim().min(2, "Enter your name").max(80), phone: optionalPhone }).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: echo(fd, ["name", "phone"]) };
-  await updateUser(user.id, (u) => ({ ...u, name: parsed.data.name, phone: parsed.data.phone || undefined }));
+  await updateProfile(user.id, { name: parsed.data.name, phone: parsed.data.phone || undefined });
   revalidatePath("/account");
   return { ok: true, message: "Details saved." };
 }
@@ -143,8 +143,7 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
 
   const passwordHash = await hashPassword(parsed.data.password);
   // Bumping the version signs out every other device.
-  const updated = await updateUser(user.id, (u) => ({ ...u, passwordHash, sessionVersion: u.sessionVersion + 1 }));
-  if (updated) await startSession(updated);
+  await startSession(await setPassword(user.id, passwordHash));
   return { ok: true, message: "Password changed. Other devices have been signed out." };
 }
 
@@ -168,27 +167,19 @@ export async function addAddress(_: FormState, fd: FormData): Promise<FormState>
   if (user.addresses.length >= 10) return { message: "You can save up to 10 addresses. Delete one first." };
 
   const { isDefault, ...a } = parsed.data;
-  const makeDefault = !!isDefault || user.addresses.length === 0;
-  const address: SavedAddress = { ...a, line2: a.line2 || undefined, digitalAddress: a.digitalAddress || undefined, id: crypto.randomUUID(), isDefault: makeDefault };
-  await updateUser(user.id, (u) => ({ ...u, addresses: [...u.addresses.map((x) => (makeDefault ? { ...x, isDefault: false } : x)), address] }));
+  await users.addAddress(user.id, { ...a, line2: a.line2 || undefined, digitalAddress: a.digitalAddress || undefined, isDefault: !!isDefault });
   revalidatePath("/account");
   return { ok: true, message: "Address saved." };
 }
 
 export async function deleteAddress(fd: FormData) {
   const user = await signedIn();
-  const id = String(fd.get("id"));
-  await updateUser(user.id, (u) => {
-    const rest = u.addresses.filter((a) => a.id !== id);
-    if (rest.length && !rest.some((a) => a.isDefault)) rest[0] = { ...rest[0], isDefault: true };
-    return { ...u, addresses: rest };
-  });
+  await users.deleteAddress(user.id, String(fd.get("id")));
   revalidatePath("/account");
 }
 
 export async function setDefaultAddress(fd: FormData) {
   const user = await signedIn();
-  const id = String(fd.get("id"));
-  await updateUser(user.id, (u) => ({ ...u, addresses: u.addresses.map((a) => ({ ...a, isDefault: a.id === id })) }));
+  await users.setDefaultAddress(user.id, String(fd.get("id")));
   revalidatePath("/account");
 }

@@ -1,4 +1,4 @@
-import { getCategories, getNewArrivals, getProduct, getProducts } from "@/lib/catalog";
+import { getCategories, getNewArrivals, getProducts } from "@/lib/catalog";
 import type { Product } from "@/lib/catalog/types";
 import { Hero, type HeroLayer } from "@/components/home/Hero";
 import { Statement } from "@/components/home/Statement";
@@ -7,14 +7,9 @@ import { NewArrivals } from "@/components/home/NewArrivals";
 import { FeatureStory } from "@/components/home/FeatureStory";
 import { ShopCTA } from "@/components/home/ShopCTA";
 
-const must = (slug: string): Product => {
-  const p = getProduct(slug);
-  if (!p) throw new Error(`Homepage references missing product: ${slug}`);
-  return p;
-};
 
-/** Which products appear in the hero, and where. Phase 7 moves this into the admin. */
-const heroLayers: HeroLayer[] = [
+/** Which products appear in the hero, and where. */
+const heroLayout = (must: (slug: string) => Product): HeroLayer[] => [
   {
     product: must("suede-east-west-bag"), depth: 1, aspect: "aspect-[4/5]", sizes: "(min-width: 768px) 24vw, 52vw",
     mobileClassName: "right-[4%] top-[44%] w-[52vw]", className: "md:right-[7%] md:top-[15%] md:w-[24vw]",
@@ -45,12 +40,20 @@ const collectionImages: Record<string, string> = {
   "home-care": "dish-wash",
 };
 
-export default function HomePage() {
+/** Rebuilt when products change in the admin; also hourly. */
+export const revalidate = 3600;
+
+export default async function HomePage() {
+  const all = await getProducts();
+  if (!all.length) return <div className="grid min-h-screen place-items-center font-serif text-3xl">New pieces arriving soon.</div>;
+  // If a product picked for the homepage is hidden or deleted, fall back to a featured one instead of breaking the page.
+  const must = (slug: string): Product => all.find((p) => p.slug === slug) ?? all.find((p) => p.featured) ?? all[0];
+  const heroLayers = heroLayout(must);
   const entries = getCategories().map((category) => {
-    const p = must(collectionImages[category.slug]);
+    const p = all.find((x) => x.slug === collectionImages[category.slug]) ?? all.find((x) => x.category === category.slug) ?? must("");
     return {
       category,
-      count: getProducts({ category: category.slug }).length,
+      count: all.filter((x) => x.category === category.slug).length,
       image: { src: p.images[0].src, alt: p.images[0].alt },
     };
   });
@@ -63,7 +66,7 @@ export default function HomePage() {
         emphasis={["carry", "hold", "slow", "rituals", "quiet"]}
       />
       <CollectionsIndex entries={entries} />
-      <NewArrivals products={getNewArrivals(8)} />
+      <NewArrivals products={await getNewArrivals(8)} />
       <FeatureStory
         hero={must("notebook-journal-bundle")}
         companions={[must("kraft-notebook-set"), must("glitter-gel-pens")]}

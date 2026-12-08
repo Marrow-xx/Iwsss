@@ -21,8 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CollectionPage({ params }: Props) {
   const def = getCollection((await params).slug);
   if (!def) notFound();
-  const products = collectionProducts(def);
+  const products = await collectionProducts(def);
   const lead = products[0];
+  if (!lead) notFound();
 
   return (
     <>

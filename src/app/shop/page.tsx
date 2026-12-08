@@ -19,7 +19,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const catParam = one(sp.category);
   const category = catParam && getCategory(catParam) ? (catParam as CategorySlug) : undefined;
   const q = one(sp.q);
-  const products = getProducts({
+  const products = await getProducts({
     category,
     search: q,
     sort: one(sp.sort) as SortKey,
@@ -43,7 +43,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           {q && (<> · <Link href="/shop" className="link-draw text-espresso">Clear search</Link></>)}
         </p>
         <Suspense>
-          <ShopControls categories={getCategories()} brands={getBrands(category)} />
+          <ShopControls categories={getCategories()} brands={await getBrands(category)} />
         </Suspense>
         <ShopGrid products={products} filterKey={filterKey} />
         <RecentlyViewed className="mt-32" />

@@ -11,20 +11,22 @@ import { RecentlyViewed, TrackView } from "@/components/product/RecentlyViewed";
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = getProduct((await params).slug);
+  const p = await getProduct((await params).slug);
   return p ? { title: p.name, description: p.description, openGraph: { images: [p.images[0].src] } } : {};
 }
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: p.slug }));
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) notFound();
   const cat = getCategory(product.category)!;
   // Related: same category first, then shared tags, never the product itself
-  const related = getProducts({ category: product.category })
+  const related = (await getProducts({ category: product.category }))
     .filter((p) => p.id !== product.id)
     .sort((a, b) => b.tags.filter((t) => product.tags.includes(t)).length - a.tags.filter((t) => product.tags.includes(t)).length)
     .slice(0, 4);
