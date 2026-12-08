@@ -1,0 +1,59 @@
+# Maison Accra
+
+Immersive lifestyle store for Ghana: bags, books, stationery, body care and home care. Prices in GH₵, Mobile Money and card payments (Paystack, phase 8).
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start   # production build
+```
+
+Node 20+ required. No database or keys are needed yet: the catalogue runs from seed data until phase 8.
+
+## Build phases
+
+| # | Phase | Status |
+|---|-------|--------|
+| 1 | Design system, typography, colours, architecture | Done |
+| 2 | Navigation and homepage | Done |
+| 3 | About, Gallery, Collections, Media, Seasonal effects | Next |
+| 4 | Catalogue and product pages (basic versions exist) | |
+| 5 | Cart, wishlist, checkout (cart and wishlist already work) | |
+| 6 | Authentication and accounts | |
+| 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | |
+| 8 | PostgreSQL + Prisma, Paystack payments | |
+| 9 | Responsive, accessibility, performance and journey testing | |
+
+## Where things live
+
+```
+src/
+  app/                 routes (App Router). api/ holds API routes
+  styles/globals.css   design tokens: colours, type scale, easing, shadows
+  lib/
+    site.ts            store name, nav, contact details
+    catalog/           product types, seed data, query functions
+    cart/              cart + wishlist stores (persisted in the browser)
+    money.ts           GH₵ formatting (prices are stored in pesewas)
+  components/
+    ui/                buttons, icons
+    motion/            GSAP/Framer helpers: reveals, split text, cursor, magnetic, smooth scroll
+    layout/            header, mobile menu, search, cart drawer, footer
+    home/              homepage sections
+    product/           product card, product image, buy box
+prisma/schema.prisma   full data model (products, variants, orders, payments, seasons, videos, users)
+public/products/       optimised product photos (WebP)
+```
+
+## Design system
+
+- Colours: ivory `#f7f2e9`, cream `#efe7d9`, sand `#e3d6c2`, taupe `#a8977f`, espresso `#2a201a`, olive `#636847`, sage `#a5a88c`, terracotta `#b0644a`, burgundy `#6b2a30`.
+- Type: Cormorant Garamond (headings, editorial), Manrope (UI, product info).
+- Photography: every product photo is shown on the same cream tile with a multiply blend, and backgrounds were balanced to white, so the catalogue reads as one shoot. New uploads should be on a plain white or light background.
+- Motion rules: pointer effects run only on mouse/trackpad devices; phones get scroll-driven parallax instead. `prefers-reduced-motion` turns effects off. Nothing animates in a loop.
+
+## Sample data
+
+Prices and stock in `src/lib/catalog/seed-data.ts` are placeholders. The four books are sample titles with generated covers until real book photos arrive. From phase 7 all of this is edited in the admin dashboard.
