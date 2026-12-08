@@ -1,4 +1,4 @@
-import { getProduct } from "@/lib/catalog";
+import { getProductsBySlug } from "@/lib/catalog";
 import type { Product } from "@/lib/catalog/types";
 
 export interface Piece {
@@ -95,6 +95,6 @@ export function getCollection(slug: string) {
   return collections.find((c) => c.slug === slug);
 }
 
-export function collectionProducts(c: CollectionDef): Product[] {
-  return c.pieces.map((p) => getProduct(p.slug)).filter((p): p is Product => !!p);
+export async function collectionProducts(c: CollectionDef): Promise<Product[]> {
+  return getProductsBySlug(c.pieces.map((p) => p.slug));
 }

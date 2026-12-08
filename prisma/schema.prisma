@@ -1,131 +1,64 @@
-// Data model for the store. Wired up in phase 8; the in-memory seed
-// catalogue in src/lib/catalog mirrors these shapes until then.
+// Data model for Innovative Works (PostgreSQL, hosted on Supabase).
+//
+// DATABASE_URL  – Supabase "Transaction pooler" URL (port 6543, add ?pgbouncer=true)
+// DIRECT_URL    – Supabase "Session pooler" or direct URL (port 5432), used for migrations
+//
+// Categories, collections, seasons and films are edited in src/lib/content
+// and src/lib/catalog/seed-data.ts, so they are not tables.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------- Catalogue ----------
 
-model Category {
-  id        String    @id @default(cuid())
-  slug      String    @unique
-  name      String
-  tagline   String?
-  tone      String    @default("taupe")
-  position  Int       @default(0)
-  products  Product[]
-}
-
 model Product {
-  id             String           @id @default(cuid())
+  /// "prd_<slug>" for products from the original catalogue; kept when the slug changes
+  id             String           @id
   slug           String           @unique
   name           String
   brand          String?
-  description    String
-  details        String[]
+  /// bags | books | stationery | body-care | home-care
+  category       String
   /// Price in pesewas (GH₵1 = 100)
   price          Int
   compareAtPrice Int?
-  currency       String           @default("GHS")
-  stock          Int              @default(0)
+  description    String
+  details        String[]
   tags           String[]
+  /// [{ src, alt, width, height }], first is the main photo
+  images         Json
+  /// Stock when the product has no options
+  stock          Int              @default(0)
   featured       Boolean          @default(false)
-  published      Boolean          @default(true)
-  categoryId     String
-  category       Category         @relation(fields: [categoryId], references: [id])
-  images         ProductImage[]
+  hidden         Boolean          @default(false)
   variants       ProductVariant[]
-  orderItems     OrderItem[]
-  wishlistedBy   WishlistItem[]
-  collections    CollectionItem[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  @@index([categoryId, published])
-}
-
-model ProductImage {
-  id        String          @id @default(cuid())
-  productId String
-  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String
-  alt       String
-  width     Int
-  height    Int
-  position  Int             @default(0)
-  variants  ProductVariant[]
+  @@index([category, hidden])
 }
 
 model ProductVariant {
-  id        String        @id @default(cuid())
+  id        String  @id
   productId String
-  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
-  option    String // Colour, Scent, Size, Edition
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Colour | Scent | Size | Edition
+  option    String
   name      String
   price     Int?
-  stock     Int           @default(0)
-  sku       String?       @unique
-  imageId   String?
-  image     ProductImage? @relation(fields: [imageId], references: [id])
-  orderItems OrderItem[]
-}
+  stock     Int     @default(0)
+  /// { src, alt, width, height } or null for the main photo
+  image     Json?
+  position  Int     @default(0)
 
-// ---------- Editorial: collections, seasons, media ----------
-
-model Collection {
-  id          String           @id @default(cuid())
-  slug        String           @unique
-  title       String
-  description String?
-  coverUrl    String?
-  /// Exploded-view layout data (piece offsets), edited in admin
-  showcase    Json?
-  items       CollectionItem[]
-  seasonId    String?
-  season      Season?          @relation(fields: [seasonId], references: [id])
-  position    Int              @default(0)
-}
-
-model CollectionItem {
-  collectionId String
-  productId    String
-  position     Int        @default(0)
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@id([collectionId, productId])
-}
-
-model Season {
-  id          String       @id @default(cuid())
-  slug        String       @unique
-  name        String // e.g. "Harmattan", "Christmas", "Back to school"
-  headline    String
-  bannerUrl   String?
-  /// Theme tokens: { bg, ink, accent }
-  palette     Json
-  active      Boolean      @default(false)
-  startsAt    DateTime?
-  endsAt      DateTime?
-  collections Collection[]
-}
-
-model Video {
-  id          String   @id @default(cuid())
-  title       String
-  kind        String // campaign | demo | lifestyle | promo
-  url         String
-  posterUrl   String
-  durationSec Int?
-  published   Boolean  @default(true)
-  position    Int      @default(0)
-  createdAt   DateTime @default(now())
+  @@index([productId])
 }
 
 // ---------- Customers ----------
@@ -136,48 +69,38 @@ enum Role {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
-  name         String?
-  phone        String?
-  passwordHash String?
-  role         Role           @default(CUSTOMER)
-  addresses    Address[]
-  orders       Order[]
-  wishlist     WishlistItem[]
-  sessions     Session[]
-  createdAt    DateTime       @default(now())
-}
-
-model Session {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
+  id             String    @id @default(uuid())
+  email          String    @unique
+  name           String
+  phone          String?
+  passwordHash   String
+  role           Role      @default(CUSTOMER)
+  /// Bumped on password change to sign out other devices
+  sessionVersion Int       @default(1)
+  /// Product ids
+  wishlist       String[]
+  resetTokenHash String?
+  resetExpiresAt DateTime?
+  addresses      Address[]
+  orders         Order[]
+  createdAt      DateTime  @default(now())
 }
 
 model Address {
-  id         String  @id @default(cuid())
-  userId     String
-  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fullName   String
-  phone      String
-  line1      String
-  line2      String?
-  city       String
-  region     String // Greater Accra, Ashanti, ...
-  digitalAddress String? // GhanaPost GPS, e.g. GA-123-4567
-  isDefault  Boolean @default(false)
-}
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName       String
+  phone          String
+  line1          String
+  line2          String?
+  city           String
+  region         String
+  digitalAddress String?
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
 
-model WishlistItem {
-  userId    String
-  productId String
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@id([userId, productId])
+  @@index([userId])
 }
 
 // ---------- Orders & payments ----------
@@ -201,52 +124,61 @@ enum PaymentStatus {
 }
 
 model Order {
-  id             String      @id @default(cuid())
-  number         String      @unique // human-friendly, e.g. MA-10421
-  userId         String?
-  user           User?       @relation(fields: [userId], references: [id])
-  email          String
-  phone          String
-  status         OrderStatus @default(PENDING_PAYMENT)
-  subtotal       Int
-  deliveryFee    Int
-  total          Int
-  currency       String      @default("GHS")
-  /// Snapshot of the delivery address at time of order
+  id              String      @id @default(uuid())
+  /// Human-friendly, e.g. IW-K3D9A42
+  number          String      @unique
+  /// Secret in the confirmation link so orders can't be guessed
+  accessToken     String
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email           String
+  phone           String
+  status          OrderStatus @default(PENDING_PAYMENT)
+  /// Snapshot of what was bought: [{ productId, slug, variantId, name, variantName, image, unitPrice, quantity }]
+  items           Json
+  subtotal        Int
+  deliveryFee     Int
+  total           Int
+  currency        String      @default("GHS")
+  /// { method, label, eta }
+  delivery        Json
+  /// Snapshot of the delivery address at the time of the order
   shippingAddress Json
-  items          OrderItem[]
-  payments       Payment[]
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  /// Status changes made in the admin: [{ at, status, note, by }]
+  history         Json        @default("[]")
+  stockTaken      Boolean     @default(false)
+  payments        Payment[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   @@index([status, createdAt])
-}
-
-model OrderItem {
-  id          String          @id @default(cuid())
-  orderId     String
-  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId   String
-  product     Product         @relation(fields: [productId], references: [id])
-  variantId   String?
-  variant     ProductVariant? @relation(fields: [variantId], references: [id])
-  name        String // snapshot
-  variantName String?
-  unitPrice   Int
-  quantity    Int
+  @@index([userId])
+  @@index([email])
 }
 
 model Payment {
-  id          String        @id @default(cuid())
-  orderId     String
-  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  provider    String        @default("paystack")
-  reference   String        @unique
-  channel     String? // mobile_money | card
-  status      PaymentStatus @default(INITIATED)
-  amount      Int
-  /// Raw verified provider response, for audit
-  raw         Json?
-  createdAt   DateTime      @default(now())
-  verifiedAt  DateTime?
+  id         String        @id @default(uuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// paystack | manual
+  provider   String        @default("paystack")
+  reference  String        @unique
+  /// mobile_money | card
+  method     String
+  channel    String?
+  status     PaymentStatus @default(INITIATED)
+  amount     Int
+  createdAt  DateTime      @default(now())
+  verifiedAt DateTime?
+}
+
+// ---------- Security ----------
+
+/// Recent sign-in / reset attempts, for rate limiting across all servers
+model AuthAttempt {
+  id  BigInt   @id @default(autoincrement())
+  key String
+  at  DateTime @default(now())
+
+  @@index([key, at])
 }

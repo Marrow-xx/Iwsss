@@ -12,7 +12,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const { q = "", category = "", show = "" } = await searchParams;
   const cats = getCategories();
   const term = q.trim().toLowerCase();
-  const list = allProducts()
+  const list = (await allProducts())
     .filter((p) => !category || p.category === category)
     .filter((p) => !term || [p.name, p.brand, ...p.tags].filter(Boolean).some((s) => s!.toLowerCase().includes(term)))
     .filter((p) => (show === "hidden" ? p.hidden : show === "low" ? totalStock(p) <= 2 : true))

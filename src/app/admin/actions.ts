@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
-import { mutateProducts } from "@/lib/catalog/store";
+import { deleteProductRecord, findProductById, saveProductRecord, setProductHiddenRecord, slugTaken } from "@/lib/catalog/store";
 import type { Product } from "@/lib/catalog/types";
 import { findOrderByNumber, updateOrder } from "@/lib/orders/repository";
 import { takeStockOnce } from "@/lib/orders/fulfil";
@@ -22,7 +22,7 @@ export const slugify = async (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 
 const cedis = z.coerce.number().min(0, "Price can't be negative").max(1_000_000);
-const image = z.object({ src: z.string().regex(/^\/(uploads|products)\//), alt: z.string().trim().max(200), width: z.number().int().positive(), height: z.number().int().positive() });
+const image = z.object({ src: z.string().regex(/^(\/(uploads|products)\/|https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/)/), alt: z.string().trim().max(200), width: z.number().int().positive(), height: z.number().int().positive() });
 
 const productSchema = z.object({
   id: z.string().optional(),
@@ -60,54 +60,52 @@ export async function saveProduct(input: ProductInput): Promise<SaveResult> {
   const slug = (await slugify(d.slug || d.name)) || `product-${crypto.randomBytes(3).toString("hex")}`;
   const noPhoto = d.images.length === 0;
 
-  return mutateProducts<SaveResult>((rows) => {
-    if (rows.some((p) => p.slug === slug && p.id !== d.id)) return { rows, result: { ok: false, error: "Another product already uses this web address.", fields: { slug: "Already used. Change the name or web address." } } };
-    const existing = d.id ? rows.find((p) => p.id === d.id) : undefined;
-    if (d.id && !existing) return { rows, result: { ok: false, error: "This product no longer exists." } };
-    const product: Product = {
-      id: existing?.id ?? `prd_${slug}`,
-      slug,
-      name: d.name,
-      brand: d.brand || undefined,
-      category: d.category,
-      price: pes(d.price),
-      compareAtPrice: d.compareAtPrice === "" || d.compareAtPrice == null ? undefined : pes(d.compareAtPrice),
-      currency: "GHS",
-      description: d.description,
-      details: (d.details ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
-      tags: (d.tags ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
-      images: d.images.map((i) => ({ ...i, alt: i.alt || d.name })),
-      variants: d.variants.map((v) => ({
-        id: v.id || `var_${slug}_${crypto.randomBytes(3).toString("hex")}`,
-        option: v.option,
-        name: v.name,
-        stock: v.stock,
-        price: v.price === "" || v.price == null ? undefined : pes(v.price),
-        image: v.imageIndex != null && v.imageIndex >= 0 ? d.images[v.imageIndex] : undefined,
-      })),
-      stock: d.stock,
-      featured: d.featured,
-      hidden: d.hidden || noPhoto,
-      createdAt: existing?.createdAt ?? new Date().toISOString(),
-    };
-    // Ids are referenced by carts and orders, so an existing product keeps its id even if the slug changes.
-    const next = existing ? rows.map((p) => (p.id === existing.id ? product : p)) : [product, ...rows];
-    return { rows: next, result: { ok: true, id: product.id, slug, hiddenBecauseNoPhoto: noPhoto && !d.hidden } };
-  }).then((r) => {
-    if (r.ok) refreshStore();
-    return r;
-  });
+  if (await slugTaken(slug, d.id)) return { ok: false, error: "Another product already uses this web address.", fields: { slug: "Already used. Change the name or web address." } };
+  const existing = d.id ? await findProductById(d.id) : undefined;
+  if (d.id && !existing) return { ok: false, error: "This product no longer exists." };
+  // Ids are referenced by carts and orders, so an existing product keeps its id even if the slug changes.
+  let id = existing?.id ?? `prd_${slug}`;
+  if (!existing && (await findProductById(id))) id = `prd_${slug}-${crypto.randomBytes(2).toString("hex")}`;
+  const product: Product = {
+    id,
+    slug,
+    name: d.name,
+    brand: d.brand || undefined,
+    category: d.category,
+    price: pes(d.price),
+    compareAtPrice: d.compareAtPrice === "" || d.compareAtPrice == null ? undefined : pes(d.compareAtPrice),
+    currency: "GHS",
+    description: d.description,
+    details: (d.details ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
+    tags: (d.tags ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    images: d.images.map((i) => ({ ...i, alt: i.alt || d.name })),
+    variants: d.variants.map((v) => ({
+      id: v.id || `var_${slug}_${crypto.randomBytes(3).toString("hex")}`,
+      option: v.option,
+      name: v.name,
+      stock: v.stock,
+      price: v.price === "" || v.price == null ? undefined : pes(v.price),
+      image: v.imageIndex != null && v.imageIndex >= 0 ? d.images[v.imageIndex] : undefined,
+    })),
+    stock: d.stock,
+    featured: d.featured,
+    hidden: d.hidden || noPhoto,
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  };
+  await saveProductRecord(product);
+  refreshStore();
+  return { ok: true, id: product.id, slug, hiddenBecauseNoPhoto: noPhoto && !d.hidden };
 }
 
 export async function setProductHidden(id: string, hidden: boolean) {
   await admin();
-  await mutateProducts((rows) => ({ rows: rows.map((p) => (p.id === id ? { ...p, hidden: hidden || p.images.length === 0 } : p)), result: undefined }));
+  await setProductHiddenRecord(id, hidden);
   refreshStore();
 }
 
 export async function deleteProduct(id: string) {
   await admin();
-  await mutateProducts((rows) => ({ rows: rows.filter((p) => p.id !== id), result: undefined }));
+  await deleteProductRecord(id);
   refreshStore();
 }
 

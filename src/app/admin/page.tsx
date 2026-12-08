@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ui/Button";
 export const metadata = { title: "Overview" };
 
 export default async function AdminHome() {
-  const products = allProducts();
+  const products = await allProducts();
   const orders = await listOrders();
   const paidStatuses = ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"];
   const paid = orders.filter((o) => paidStatuses.includes(o.status));

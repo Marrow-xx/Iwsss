@@ -5,7 +5,10 @@ import { ExplodedShowcase } from "@/components/collections/ExplodedShowcase";
 
 export const metadata: Metadata = { title: "Collections" };
 
-export default function CollectionsPage() {
+export const revalidate = 3600;
+
+export default async function CollectionsPage() {
+  const sets = await Promise.all(collections.map((c) => collectionProducts(c)));
   return (
     <>
       <section className="px-5 pb-20 pt-32 md:px-10 md:pb-28 md:pt-44">
@@ -18,7 +21,7 @@ export default function CollectionsPage() {
         </div>
       </section>
       {collections.map((c, i) => (
-        <ExplodedShowcase key={c.slug} def={c} products={collectionProducts(c)} index={i} />
+        <ExplodedShowcase key={c.slug} def={c} products={sets[i]} index={i} />
       ))}
     </>
   );

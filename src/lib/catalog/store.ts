@@ -1,63 +1,92 @@
 import "server-only";
-import fs from "fs";
-import path from "path";
-import { products as seed } from "./seed-data";
-import type { Product } from "./types";
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import type { CategorySlug, Product, ProductImage, ProductVariant } from "./types";
 
 /**
- * Editable catalogue. The admin dashboard saves products to
- * .data/products.json; until the first save the seed data is used.
- * Reads are synchronous and cached by file modification time so the
- * existing catalogue functions keep their simple signatures.
- * Phase 8 replaces this file with Prisma.
+ * Catalogue storage (PostgreSQL via Prisma). The whole catalogue is small,
+ * so it's read in one query per request and filtered in memory.
  */
-const FILE = path.join(process.cwd(), ".data", "products.json");
-let cache: { mtime: number; rows: Product[] } | null = null;
+type Row = Prisma.ProductGetPayload<{ include: { variants: true } }>;
 
-export function allProducts(): Product[] {
-  let mtime = 0;
-  try {
-    mtime = fs.statSync(FILE).mtimeMs;
-  } catch {
-    return seed;
-  }
-  if (!cache || cache.mtime !== mtime) {
-    try {
-      cache = { mtime, rows: JSON.parse(fs.readFileSync(FILE, "utf8")) };
-    } catch {
-      return cache?.rows ?? seed;
-    }
-  }
-  return cache.rows;
+function toProduct(r: Row): Product {
+  return {
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    brand: r.brand ?? undefined,
+    category: r.category as CategorySlug,
+    price: r.price,
+    compareAtPrice: r.compareAtPrice ?? undefined,
+    currency: "GHS",
+    description: r.description,
+    details: r.details,
+    tags: r.tags,
+    images: r.images as unknown as ProductImage[],
+    stock: r.stock,
+    featured: r.featured,
+    hidden: r.hidden,
+    createdAt: r.createdAt.toISOString(),
+    variants: r.variants
+      .sort((a, b) => a.position - b.position)
+      .map((v): ProductVariant => ({ id: v.id, option: v.option as ProductVariant["option"], name: v.name, price: v.price ?? undefined, stock: v.stock, image: (v.image as unknown as ProductImage) ?? undefined })),
+  };
 }
 
-let queue: Promise<unknown> = Promise.resolve();
+/** Every product, hidden ones included. Cached for the length of one request. */
+export const allProducts = cache(async (): Promise<Product[]> => {
+  const rows = await db.product.findMany({ include: { variants: true }, orderBy: { createdAt: "desc" } });
+  return rows.map(toProduct);
+});
 
-/** Serialised read-modify-write of the whole catalogue. */
-export function mutateProducts<R>(fn: (rows: Product[]) => { rows: Product[]; result: R }): Promise<R> {
-  const run = queue.then(async () => {
-    const { rows, result } = fn(structuredClone(allProducts()));
-    await fs.promises.mkdir(path.dirname(FILE), { recursive: true });
-    const tmp = `${FILE}.${process.pid}.tmp`;
-    await fs.promises.writeFile(tmp, JSON.stringify(rows, null, 2));
-    await fs.promises.rename(tmp, FILE);
-    cache = null;
-    return result;
-  });
-  queue = run.catch(() => {});
-  return run;
+export async function findProductById(id: string) {
+  const r = await db.product.findUnique({ where: { id }, include: { variants: true } });
+  return r ? toProduct(r) : undefined;
 }
 
-/** Takes paid items off stock (never below zero). */
-export function takeStock(items: { productId: string; variantId?: string; quantity: number }[]) {
-  return mutateProducts((rows) => {
-    for (const i of items) {
-      const p = rows.find((r) => r.id === i.productId);
-      if (!p) continue;
-      const v = i.variantId ? p.variants.find((x) => x.id === i.variantId) : undefined;
-      if (v) v.stock = Math.max(0, v.stock - i.quantity);
-      else p.stock = Math.max(0, p.stock - i.quantity);
+export async function slugTaken(slug: string, exceptId?: string) {
+  const r = await db.product.findUnique({ where: { slug }, select: { id: true } });
+  return !!r && r.id !== exceptId;
+}
+
+const json = (v: unknown) => v as Prisma.InputJsonValue;
+
+/** Creates or replaces a product and its options in one transaction. */
+export async function saveProductRecord(p: Product) {
+  const data = {
+    slug: p.slug, name: p.name, brand: p.brand ?? null, category: p.category, price: p.price,
+    compareAtPrice: p.compareAtPrice ?? null, description: p.description, details: p.details, tags: p.tags,
+    images: json(p.images), stock: p.stock, featured: !!p.featured, hidden: !!p.hidden,
+  };
+  await db.$transaction(async (tx) => {
+    await tx.product.upsert({ where: { id: p.id }, create: { id: p.id, createdAt: new Date(p.createdAt), ...data }, update: data });
+    await tx.productVariant.deleteMany({ where: { productId: p.id, id: { notIn: p.variants.map((v) => v.id) } } });
+    for (const [position, v] of p.variants.entries()) {
+      const vd = { option: v.option, name: v.name, price: v.price ?? null, stock: v.stock, image: v.image ? json(v.image) : undefined, position };
+      await tx.productVariant.upsert({ where: { id: v.id }, create: { id: v.id, productId: p.id, ...vd }, update: { ...vd, image: v.image ? json(v.image) : json(null) } });
     }
-    return { rows, result: undefined };
   });
+}
+
+export async function deleteProductRecord(id: string) {
+  await db.product.delete({ where: { id } }).catch(() => undefined);
+}
+
+export async function setProductHiddenRecord(id: string, hidden: boolean) {
+  const p = await db.product.findUnique({ where: { id }, select: { images: true } });
+  if (!p) return;
+  const noPhoto = !(p.images as unknown[]).length;
+  await db.product.update({ where: { id }, data: { hidden: hidden || noPhoto } });
+}
+
+/** Takes paid items off stock (never below zero), all or nothing. */
+export async function takeStock(items: { productId: string; variantId?: string; quantity: number }[]) {
+  await db.$transaction(
+    items.map((i) =>
+      i.variantId
+        ? db.$executeRaw`UPDATE "ProductVariant" SET stock = GREATEST(stock - ${i.quantity}, 0) WHERE id = ${i.variantId}`
+        : db.$executeRaw`UPDATE "Product" SET stock = GREATEST(stock - ${i.quantity}, 0) WHERE id = ${i.productId}`,
+    ),
+  );
 }

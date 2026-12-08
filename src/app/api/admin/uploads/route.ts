@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
 import crypto from "crypto";
 import sharp from "sharp";
 import { requireAdmin } from "@/lib/auth/session";
+import { savePhoto } from "@/lib/storage";
 
 export const runtime = "nodejs";
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -35,10 +34,14 @@ export async function POST(req: NextRequest) {
 
     const { data, info } = await img.webp({ quality: 86 }).toBuffer({ resolveWithObject: true });
     const name = `${crypto.randomBytes(8).toString("hex")}.webp`;
-    const dir = path.join(process.cwd(), ".data", "uploads");
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, name), data);
-    return NextResponse.json({ src: `/uploads/${name}`, width: info.width, height: info.height });
+    let src: string;
+    try {
+      src = await savePhoto(name, data);
+    } catch (e) {
+      console.error(e);
+      return NextResponse.json({ error: "The photo couldn't be stored. Check the Supabase storage settings." }, { status: 502 });
+    }
+    return NextResponse.json({ src, width: info.width, height: info.height });
   } catch (e) {
     console.error("Upload failed", e);
     return NextResponse.json({ error: "That file isn't a photo we can read. Try a JPG, PNG or WebP." }, { status: 400 });
