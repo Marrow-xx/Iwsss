@@ -9,6 +9,7 @@ import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { CursorFollower } from "@/components/motion/CursorFollower";
 import { IntroLoader } from "@/components/motion/IntroLoader";
+import { ZoomOverlay } from "@/components/motion/ZoomOverlay";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], variable: "--font-cormorant", display: "swap" });
 const sans = Manrope({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-manrope", display: "swap" });
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CartDrawer />
         <SearchOverlay />
         <CursorFollower />
+        <ZoomOverlay />
       </body>
     </html>
   );

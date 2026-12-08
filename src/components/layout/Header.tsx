@@ -29,13 +29,15 @@ export function Header() {
   });
 
   useEffect(() => setMenu(false), [pathname, setMenu]);
+  // Pages that open on a coloured hero get a solid bar from the start.
+  const darkHero = pathname.startsWith("/seasonal") || /^\/collections\/.+/.test(pathname);
 
   return (
     <>
       <motion.header
         className={clsx(
           "fixed inset-x-0 top-0 z-50 transition-colors duration-500",
-          solid ? "bg-ivory/85 backdrop-blur-md shadow-[0_1px_0_rgb(42_32_26/0.08)]" : "bg-transparent",
+          solid || darkHero ? "bg-ivory/85 backdrop-blur-md shadow-[0_1px_0_rgb(42_32_26/0.08)]" : "bg-transparent",
         )}
         animate={{ y: hidden ? "-100%" : "0%" }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}

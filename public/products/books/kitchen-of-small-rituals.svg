@@ -5,6 +5,6 @@
 <text x="400" y="560" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="96" fill="#f7f2e9">Kitchen of</text>
 <text x="400" y="670" text-anchor="middle" font-family="Georgia,serif" font-size="96" fill="#f7f2e9">Small Rituals</text>
 <line x1="340" y1="740" x2="460" y2="740" stroke="#f7f2e9" stroke-opacity=".5" stroke-width="2"/>
-<text x="400" y="800" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="24" letter-spacing="8" fill="#f7f2e9" opacity=".75">ESSAYS & RECIPES</text>
+<text x="400" y="800" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="24" letter-spacing="8" fill="#f7f2e9" opacity=".75">ESSAYS &amp; RECIPES</text>
 <text x="400" y="1090" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" letter-spacing="6" fill="#f7f2e9" opacity=".5">SAMPLE COVER</text>
 </svg>

@@ -58,7 +58,7 @@ export function FeatureStory({ hero, companions, eyebrow, title, body, href, cta
 
         <div className="lg:col-span-5 lg:pl-8">
           <p className="eyebrow mb-6 text-terracotta">{eyebrow}</p>
-          <SplitText as="h2" text={title} className="text-headline font-serif" lineClassName={(i) => (i === 1 ? "italic" : undefined)} />
+          <SplitText as="h2" text={title} className="text-headline font-serif" lineClasses={[undefined, "italic"]} />
           <p className="mt-8 max-w-md text-base leading-relaxed text-charcoal">{body}</p>
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-y border-espresso/15 py-5 text-sm">
             {[hero, ...companions].map((p) => (

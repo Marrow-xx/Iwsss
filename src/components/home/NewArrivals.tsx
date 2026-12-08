@@ -39,7 +39,7 @@ export function NewArrivals({ products }: { products: Product[] }) {
         <div className="mb-14 grid gap-6 md:mb-20 md:grid-cols-[1fr_auto] md:items-end">
           <div>
             <p className="eyebrow mb-5 text-terracotta">Just in</p>
-            <SplitText as="h2" text={"New\narrivals"} className="text-display font-serif" lineClassName={(i) => (i === 1 ? "italic pl-[10vw]" : undefined)} />
+            <SplitText as="h2" text={"New\narrivals"} className="text-display font-serif" lineClasses={[undefined, "italic pl-[10vw]"]} />
           </div>
           <Link href="/shop?sort=newest" className="eyebrow link-draw justify-self-start md:justify-self-end">
             See everything new

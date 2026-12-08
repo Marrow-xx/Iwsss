@@ -18,8 +18,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 |---|-------|--------|
 | 1 | Design system, typography, colours, architecture | Done |
 | 2 | Navigation and homepage | Done |
-| 3 | About, Gallery, Collections, Media, Seasonal effects | Next |
-| 4 | Catalogue and product pages (basic versions exist) | |
+| 3 | About, Gallery, Collections, Media, Seasonal effects | Done |
+| 4 | Catalogue and product pages (basic versions exist) | Next |
 | 5 | Cart, wishlist, checkout (cart and wishlist already work) | |
 | 6 | Authentication and accounts | |
 | 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | |
@@ -57,3 +57,11 @@ public/products/       optimised product photos (WebP)
 ## Sample data
 
 Prices and stock in `src/lib/catalog/seed-data.ts` are placeholders. The four books are sample titles with generated covers until real book photos arrive. From phase 7 all of this is edited in the admin dashboard.
+
+## Editable content (until the admin arrives in phase 7)
+
+- `src/lib/content/about.ts`: About page words and flip cards
+- `src/lib/content/gallery.ts`: which products appear in the gallery
+- `src/lib/content/collections.ts`: curated sets and their exploded-view layout
+- `src/lib/content/media.ts`: films in the media ribbon (`public/media/` holds sample films made from product photos)
+- `src/lib/content/seasons.ts`: seasons, their dates, colours, banners and products. The page shows whichever season today falls in.
