@@ -8,6 +8,7 @@ import { paystackConfigured } from "@/lib/payments/paystack";
 import { SplitText } from "@/components/motion/SplitText";
 import { PayAgain } from "@/components/checkout/PayAgain";
 import { ButtonLink } from "@/components/ui/Button";
+import { currentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -23,7 +24,13 @@ const steps: { key: OrderStatus; label: string }[] = [
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ t?: string }> }) {
   const [{ number }, { t }] = await Promise.all([params, searchParams]);
   const order = await findOrderByNumber(number);
-  if (!order || order.accessToken !== t) notFound();
+  if (!order) notFound();
+  // The secret link works for anyone; otherwise the owner (or the store owner) must be signed in.
+  if (order.accessToken !== t) {
+    const user = await currentUser();
+    const allowed = user && ((order.userId && order.userId === user.id) || user.role === "ADMIN");
+    if (!allowed) notFound();
+  }
 
   const paid = order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED";
   const last = order.payments.at(-1);

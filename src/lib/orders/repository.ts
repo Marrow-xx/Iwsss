@@ -55,9 +55,12 @@ export async function findOrderByReference(reference: string) {
   return (await readAll()).find((o) => o.payments.some((p) => p.reference === reference));
 }
 
-export async function listOrders(filter?: { email?: string }) {
+export async function listOrders(filter?: { email?: string; userId?: string }) {
   const all = await readAll();
-  return all.filter((o) => !filter?.email || o.email.toLowerCase() === filter.email.toLowerCase()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return all
+    .filter((o) => !filter?.email || o.email.toLowerCase() === filter.email.toLowerCase())
+    .filter((o) => !filter?.userId || o.userId === filter.userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function updateOrder(number: string, fn: (o: Order) => Order) {

@@ -10,17 +10,41 @@ import { deliveryMethods, regions, type DeliveryMethodId, type Region } from "@/
 import { selectSubtotal, useCart } from "@/lib/cart/store";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field } from "./Field";
+import { SignedInPing } from "@/components/account/AccountForms";
 
 type Errors = Record<string, string>;
 
-export function CheckoutForm({ paymentsLive, testMode }: { paymentsLive: boolean; testMode: boolean }) {
+export interface CheckoutPrefill {
+  name: string;
+  email: string;
+  phone?: string;
+  addresses: { id: string; fullName: string; phone: string; line1: string; line2?: string; city: string; region: Region; digitalAddress?: string }[];
+}
+
+export function CheckoutForm({ paymentsLive, testMode, prefill }: { paymentsLive: boolean; testMode: boolean; prefill?: CheckoutPrefill }) {
   const router = useRouter();
   const { lines, clear } = useCart();
   const subtotal = useCart(selectSubtotal);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const [form, setForm] = useState({ email: "", phone: "", fullName: "", line1: "", line2: "", city: "", region: "" as Region | "", digitalAddress: "", notes: "" });
+  const saved = prefill?.addresses ?? [];
+  const fromAddress = (a?: CheckoutPrefill["addresses"][number]) => ({
+    fullName: a?.fullName ?? prefill?.name ?? "",
+    line1: a?.line1 ?? "",
+    line2: a?.line2 ?? "",
+    city: a?.city ?? "",
+    region: (a?.region ?? "") as Region | "",
+    digitalAddress: a?.digitalAddress ?? "",
+  });
+  const [form, setForm] = useState({ email: prefill?.email ?? "", phone: saved[0]?.phone ?? prefill?.phone ?? "", ...fromAddress(saved[0]), notes: "" });
+  const [savedId, setSavedId] = useState(saved[0]?.id ?? "");
+  const pickSaved = (id: string) => {
+    setSavedId(id);
+    const a = saved.find((x) => x.id === id);
+    setForm((f) => ({ ...f, ...fromAddress(a), phone: a?.phone ?? f.phone }));
+    setErrors({});
+  };
   const [method, setMethod] = useState<DeliveryMethodId>("standard");
   const [pay, setPay] = useState<"mobile_money" | "card">("mobile_money");
   const [errors, setErrors] = useState<Errors>({});
@@ -98,6 +122,15 @@ export function CheckoutForm({ paymentsLive, testMode }: { paymentsLive: boolean
         <div className="space-y-14 lg:col-span-7">
           <h1 className="text-display font-serif">Check<span className="italic">out</span></h1>
 
+          {prefill && <SignedInPing />}
+          {prefill ? (
+            <p className="-mt-6 text-sm text-stone">Signed in as <strong className="text-espresso">{prefill.email}</strong>. This order will appear in your account.</p>
+          ) : (
+            <p className="-mt-6 text-sm text-stone">
+              Have an account? <Link href="/account?next=/checkout" className="link-draw text-espresso">Sign in</Link> to use your saved addresses.
+            </p>
+          )}
+
           <Section n="01" title="Contact">
             <div className="grid gap-5 md:grid-cols-2">
               <Field label="Email" name="email" type="email" autoComplete="email" required value={form.email} onChange={set("email")} error={errors.email} hint="For your receipt and order updates" />
@@ -106,6 +139,19 @@ export function CheckoutForm({ paymentsLive, testMode }: { paymentsLive: boolean
           </Section>
 
           <Section n="02" title="Delivery address">
+            {saved.length > 0 && (
+              <div className="mb-6 flex flex-wrap gap-2" role="radiogroup" aria-label="Saved addresses">
+                {saved.map((a) => (
+                  <button key={a.id} type="button" role="radio" aria-checked={savedId === a.id} onClick={() => pickSaved(a.id)} className={cn("border px-4 py-2.5 text-left text-sm transition-colors", savedId === a.id ? "border-espresso bg-cream" : "border-espresso/15 hover:border-espresso/40")}>
+                    <span className="block font-medium">{a.line1}</span>
+                    <span className="block text-xs text-stone">{a.city}, {a.region}</span>
+                  </button>
+                ))}
+                <button type="button" role="radio" aria-checked={savedId === ""} onClick={() => pickSaved("")} className={cn("border px-4 py-2.5 text-sm transition-colors", savedId === "" ? "border-espresso bg-cream" : "border-espresso/15 hover:border-espresso/40")}>
+                  New address
+                </button>
+              </div>
+            )}
             <div className="grid gap-5 md:grid-cols-2">
               <Field className="md:col-span-2" label="Full name" name="fullName" autoComplete="name" required value={form.fullName} onChange={set("fullName")} error={errors.fullName} />
               <Field className="md:col-span-2" label="Street, house number or area" name="line1" autoComplete="address-line1" required value={form.line1} onChange={set("line1")} error={errors.line1} />

@@ -21,8 +21,8 @@ Node 20+ required. No database or keys are needed yet: the catalogue runs from s
 | 3 | About, Gallery, Collections, Media, Seasonal effects | Done |
 | 4 | Catalogue and product pages | Done |
 | 5 | Cart, wishlist, checkout | Done |
-| 6 | Authentication and accounts | Next |
-| 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | |
+| 6 | Authentication and accounts | Done |
+| 7 | Admin dashboard (products, images, stock, orders, seasons, videos) | Next |
 | 8 | PostgreSQL + Prisma, Paystack payments | |
 | 9 | Responsive, accessibility, performance and journey testing | |
 
@@ -85,3 +85,16 @@ How it's kept safe:
 - Order pages need a secret link token, so order numbers can't be guessed.
 
 Orders are stored in `.data/orders.json` for now; phase 8 moves them to PostgreSQL. Delivery fees live in `src/lib/delivery.ts` (sample values).
+
+## Customer accounts (phase 6)
+
+- `/account`: sign in or register; when signed in, tabs for orders, saved addresses, wishlist and details.
+- Passwords are hashed with scrypt. Sessions are signed, httpOnly cookies that last 30 days. Changing or resetting a password signs out every other device.
+- Sign-in, registration and password reset are rate limited.
+- Orders placed while signed in are linked to the account; checkout fills in the name, email, phone and default address.
+- The wishlist merges the hearts on the device with the account's, so it follows the customer between devices.
+- **Store owner:** list your email in `ADMIN_EMAILS` (comma separated). That account gets the admin role used by the phase 7 dashboard.
+- **Password reset email:** set `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified with Resend). Without them no email is sent: the reset link is only written to the server log.
+- Set `AUTH_SECRET` in production (`openssl rand -base64 32`). The site refuses to sign anyone in without it.
+
+Users are stored in `.data/users.json` until phase 8 moves them to PostgreSQL.

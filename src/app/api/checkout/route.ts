@@ -6,6 +6,7 @@ import { priceCart, PricingError } from "@/lib/orders/pricing";
 import { createOrder, newOrderNumber, newToken, updateOrder } from "@/lib/orders/repository";
 import type { Order } from "@/lib/orders/types";
 import { initializePayment, paystackConfigured } from "@/lib/payments/paystack";
+import { currentUser } from "@/lib/auth/session";
 
 const ghPhone = z.string().trim().regex(/^(\+?233|0)[235]\d{8}$/, "Enter a Ghana phone number, e.g. 024 123 4567");
 
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
     throw e;
   }
 
+  const user = await currentUser();
   const now = new Date().toISOString();
   const number = newOrderNumber();
   const reference = `${number}-${crypto.randomBytes(4).toString("hex")}`;
@@ -51,6 +53,7 @@ export async function POST(req: NextRequest) {
     accessToken: newToken(),
     email: input.contact.email,
     phone: input.contact.phone,
+    userId: user?.id,
     status: "PENDING_PAYMENT",
     items: priced.items,
     subtotal: priced.subtotal,
